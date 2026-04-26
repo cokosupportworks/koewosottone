@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>声をソッとね！</title>
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" href="apple-touch-icon.png">
+
+  <style>
+    /* -------------------------------------------
+       1. 基本リセットとiOS特化の操作ロック
+       ------------------------------------------- */
+    * {
+      box-sizing: border-box;
+      touch-action: none; 
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #000; 
+      overflow: hidden; 
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* -------------------------------------------
+       2. 最強のレスポンシブ・コンテナ構造
+       ------------------------------------------- */
+    #app-viewport {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #e0f7fa; 
+      transition: background-color 0.5s ease;
+    }
+
+    #app-container {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      max-width: calc(100dvh * (4 / 3));
+      max-height: 100dvh;
+      background-color: transparent;
+      container-type: size;
+      overflow: hidden;
+    }
+
+    /* -------------------------------------------
+       3. 設定ボタン関係
+       ------------------------------------------- */
+    /* スタート画面用の通常ボタン */
+    #settings-btn-start {
+      position: absolute;
+      top: 4cqw;
+      right: 4cqw;
+      width: 8cqw;
+      height: 8cqw;
+      font-size: 6cqw;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0.6;
+    }
+
+    /* メイン画面用の分割隠しボタン */
+    .secret-settings-btn {
+      position: absolute;
+      top: 0;
+      width: 12cqw;
+      height: 12cqw;
+      z-index: 1000;
+      cursor: pointer;
+      opacity: 0.15;
+      transition: opacity 0.2s;
+    }
+    .secret-settings-btn:active { opacity: 0.5; }
+    
+    .secret-settings-btn svg {
+      width: 10cqw;
+      height: 10cqw;
+      fill: #333;
+      position: absolute;
+      top: 1cqw;
+    }
+
+    #settings-left { left: 0; }
+    #settings-left svg { left: 0; clip-path: inset(0 50% 0 0); }
+    #settings-right { right: 0; }
+    #settings-right svg { right: 0; clip-path: inset(0 0 0 50%); }
+
+    /* -------------------------------------------
+       4. 各画面レイアウト
+       ------------------------------------------- */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .active { display: flex; }
+
+    /* スタート画面 */
+    #mic-icon {
+      width: 15cqw;
+      height: 15cqw;
+      fill: #4CAF50;
+      margin-bottom: 5cqw;
+    }
+    #start-btn {
+      width: 40cqw;
+      height: 12cqw;
+      font-size: 5cqw;
+      font-weight: bold;
+      border-radius: 6cqw;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      box-shadow: 0 1cqw 2cqw rgba(0,0,0,0.2);
+    }
+
+    /* メイン画面パーツ */
+    #stars-container {
+      position: absolute;
+      top: 4cqw;
+      left: 5cqw;
+      right: 5cqw;
+      height: 8cqw;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1cqw;
+    }
+
+    .star {
+      width: 5cqw;
+      height: 5cqw;
+      background-color: #FFD700;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      flex-shrink: 0;
+    }
+    @keyframes popIn { 0% { transform: scale(0) rotate(-45deg); } 100% { transform: scale(1) rotate(0deg); } }
+
+    .star.burn { animation: burnOutStar 0.6s ease-in forwards; }
+    @keyframes burnOutStar {
+      0% { transform: scale(1); background-color: #FFD700; }
+      40% { transform: scale(0.8); background-color: #FF5722; }
+      100% { transform: scale(0) rotate(45deg); background-color: #222; }
+    }
+    .burn-fire {
+      position: absolute;
+      font-size: 6cqw;
+      z-index: 20;
+      animation: fireUp 0.6s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes fireUp {
+      0% { transform: scale(0.5) translateY(2cqw); opacity: 0; }
+      30% { transform: scale(1.2) translateY(0); opacity: 1; }
+      100% { transform: scale(0.5) translateY(-4cqw); opacity: 0; }
+    }
+
+    #char-circle {
+      width: 42cqw;
+      height: 42cqw;
+      border-radius: 50%;
+      background-color: #4CAF50;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 2cqw 5cqw rgba(0,0,0,0.2);
+      transition: all 0.2s ease-out;
+    }
+    #face-svg {
+      width: 60%;
+      height: 60%;
+      fill: none;
+      stroke: white;
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* メーター */
+    .meter-box {
+      position: absolute;
+      bottom: 8cqw;
+      width: 60cqw;
+      height: 3.5cqw;
+    }
+    .meter-bg {
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.1);
+      border-radius: 2cqw;
+      overflow: hidden;
+      position: relative;
+    }
+    #volume-bar {
+      height: 100%;
+      width: 0%;
+      background: #4CAF50;
+      transition: width 0.1s linear;
+    }
+    .marker {
+      position: absolute;
+      top: -4.5cqw;
+      width: 4.5cqw;
+      height: 4.5cqw;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0.5cqw 1cqw rgba(0,0,0,0.2);
+    }
+    #yellow-marker, #yellow-marker::after { background-color: #FFC107; } 
+    #red-marker, #red-marker::after { background-color: #F44336; } 
+
+    .marker svg { width: 70%; height: 70%; stroke: white; fill: none; stroke-width: 18; }
+    .marker::after {
+      content: '';
+      position: absolute;
+      top: 4.5cqw;
+      left: 50%;
+      width: 0.4cqw;
+      height: 4.5cqw;
+      background: inherit;
+    }
+
+    /* -------------------------------------------
+       5. 設定画面
+       ------------------------------------------- */
+    #settings-screen {
+      background: white;
+      z-index: 2000;
+      padding: 5cqw;
+      overflow-y: auto;
+    }
+    #settings-screen h2 { font-size: 4cqw; margin: 0 0 3cqw 0; border-bottom: 0.2cqw solid #ccc; padding-bottom: 1cqw; }
+    .setting-item { width: 85%; margin-bottom: 3cqw; display: flex; flex-direction: column; }
+    .setting-label { font-size: 2.5cqw; font-weight: bold; color: #555; margin-bottom: 1cqw; }
+    input[type="range"] { width: 100%; height: 4cqw; cursor: pointer; }
+    select { font-size: 3cqw; padding: 1cqw; border-radius: 1cqw; width: 100%; background: #f0f0f0; border: 0.2cqw solid #ccc; }
+    #close-settings-btn {
+      margin-top: 1cqw;
+      padding: 2cqw 6cqw;
+      font-size: 3.5cqw;
+      font-weight: bold;
+      background: #2196F3;
+      color: white;
+      border: none;
+      border-radius: 5cqw;
+      cursor: pointer;
+    }
+
+    /* ご褒美アクション */
+    #reward-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 500;
+      overflow: hidden; /* 車がはみ出ないように */
+    }
+    .reward-icon { position: absolute; font-size: 8cqw; }
+    @keyframes reward-fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100cqw) rotate(360deg); opacity: 0; } }
+    
+    /* 車のアニメーション */
+    .vehicle-right { animation: driveRight 2.5s linear forwards; }
+    @keyframes driveRight {
+      0% { transform: translateX(-20cqw) scaleX(-1); }
+      100% { transform: translateX(120cqw) scaleX(-1); }
+    }
+    .vehicle-left { animation: driveLeft 2.5s linear forwards; }
+    @keyframes driveLeft {
+      0% { transform: translateX(120cqw) scaleX(1); }
+      100% { transform: translateX(-20cqw) scaleX(1); }
+    }
+
+    /* ハート・笑顔のポップアップ */
+    .pop-icon { animation: popUpFade 1.5s ease-out forwards; }
+    @keyframes popUpFade {
+      0% { transform: scale(0); opacity: 0; }
+      20% { transform: scale(1.5); opacity: 1; }
+      80% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    .custom-media-full {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 3cqw;
+      box-shadow: 0 2cqw 10cqw rgba(0,0,0,0.5);
+      animation: popInMedia 0.5s ease-out forwards;
+    }
+    @keyframes popInMedia { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+
+  </style>
+</head>
+<body>
+
+<div id="app-viewport">
+  <div id="app-container">
+    
+    <!-- スタート画面 -->
+    <div id="start-screen" class="screen active">
+      <button id="settings-btn-start">⚙️</button>
+      <svg id="mic-icon" viewBox="0 0 24 24">
+        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+      </svg>
+      <button id="start-btn">はじめる</button>
+    </div>
+
+    <!-- メイン画面 -->
+    <div id="main-screen" class="screen">
+      <!-- 左右分割の隠し設定ボタン -->
+      <div id="settings-left" class="secret-settings-btn">
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c(0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
+      </div>
+      <div id="settings-right" class="secret-settings-btn">
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c(0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
+      </div>
+
+      <div id="stars-container"></div>
+      
+      <div id="char-circle">
+        <svg id="face-svg" viewBox="0 0 240 240"></svg>
+      </div>
+
+      <!-- 音量メーター -->
+      <div class="meter-box">
+        <div class="meter-bg"><div id="volume-bar"></div></div>
+        <!-- しきい値マーク -->
+        <div id="yellow-marker" class="marker">
+          <svg viewBox="0 0 240 240"><circle cx="80" cy="100" r="15" fill="white" /><circle cx="160" cy="100" r="15" fill="white" /><path d="M 80 160 Q 120 190 160 160" stroke="white" stroke-width="15" fill="none" /></svg>
+        </div>
+        <div id="red-marker" class="marker">
+          <svg viewBox="0 0 240 240" stroke="white" stroke-width="15" fill="none"><path d="M 60 80 L 100 120 M 100 80 L 60 120" /><path d="M 140 80 L 180 120 M 180 80 L 140 120" /><path d="M 80 160 L 100 140 L 120 170 L 140 140 L 160 160" /></svg>
+        </div>
+      </div>
+
+      <div id="reward-layer"></div>
+    </div>
+
+    <!-- 設定画面 -->
+    <div id="settings-screen" class="screen">
+      <h2>せってい（おとなのひとへ）</h2>
+      <div class="setting-item">
+        <label class="setting-label">マイク感度（黄色）: <span id="val-y">30</span></label>
+        <input type="range" id="input-y" min="5" max="90" value="30">
+      </div>
+      <div class="setting-item">
+        <label class="setting-label">うるさいレベル（赤色）: <span id="val-r">70</span></label>
+        <input type="range" id="input-r" min="10" max="95" value="70">
+      </div>
+      <div class="setting-item">
+        <label class="setting-label">目標時間</label>
+        <select id="input-time">
+          <option value="30">30秒</option>
+          <option value="60">1分</option>
+          <option value="180">3分</option>
+          <option value="300">5分</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label class="setting-label">ごほうびの種類</label>
+        <select id="input-reward">
+          <option value="stars">① 流れ星</option>
+          <option value="vehicles">② 乗り物</option>
+          <option value="hearts">③ ハート</option>
+          <option value="smiles">④ 笑顔</option>
+          <option value="media">⑤ 登録した写真/動画</option>
+        </select>
+      </div>
+      <div class="setting-item" id="media-upload-area" style="display:none;">
+        <input type="file" id="media-input" accept="image/*,video/*" style="display:none;">
+        <button onclick="document.getElementById('media-input').click()" style="padding:1.5cqw; font-size:2cqw; border-radius: 1cqw; cursor: pointer;">📷 メディアを選ぶ</button>
+        <div id="media-preview" style="margin-top:1cqw; font-size:1.8cqw; color:#4CAF50; font-weight: bold;"></div>
+      </div>
+      <button id="close-settings-btn">保存して戻る</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* --- 0. IndexedDB for Media Storage --- */
+  const DB_NAME = "QuietAppDB_Media";
+  let db;
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains("mediaStore")) {
+          db.createObjectStore("mediaStore");
+        }
+      };
+      request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function saveMediaToDB(blob, type) {
+    return new Promise((resolve, reject) => {
+      if (!db) return reject("DB no init");
+      const tx = db.transaction(["mediaStore"], "readwrite");
+      const store = tx.objectStore("mediaStore");
+      const req = store.put({ blob: blob, type: type }, "customMedia");
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function getMediaFromDB() {
+    return new Promise((resolve, reject) => {
+      if (!db) return resolve(null);
+      const tx = db.transaction(["mediaStore"], "readonly");
+      const store = tx.objectStore("mediaStore");
+      const req = store.get("customMedia");
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  /* --- 1. State & Storage --- */
+  let config = {
+    y: 30, r: 70, time: 60, reward: 'stars', mediaType: null
+  };
+  let mediaObjectURL = null; // DataURLではなくObjectURLを一時保持
+
+  const MAX_STARS = 14;
+  let starsCount = 0;
+  let isRunning = false;
+  let isRewardActive = false;
+  let audioContext = null;
+  let analyser = null;
+  let dataArray = null;
+  let lastStarTime = Date.now();
+
+  async function load() {
+    // 1. 設定の復元
+    const s = localStorage.getItem('quiet_app_v5');
+    if (s) {
+      const parsed = JSON.parse(s);
+      config.y = parsed.y ?? 30;
+      config.r = parsed.r ?? 70;
+      config.time = parsed.time ?? 60;
+      config.reward = parsed.reward ?? 'stars';
+      config.mediaType = parsed.mediaType ?? null;
+    }
+
+    // 2. メディア（写真/動画）の復元
+    try {
+      await initDB();
+      const media = await getMediaFromDB();
+      if (media && media.blob) {
+        config.mediaType = media.type;
+        mediaObjectURL = URL.createObjectURL(media.blob);
+      }
+    } catch(e) {
+      console.error("DB Load Error:", e);
+    }
+    syncUI();
+  }
+
+  function save() { 
+    // mediaData(ObjectURL) はlocalStorageに保存しない
+    const toSave = { y: config.y, r: config.r, time: config.time, reward: config.reward, mediaType: config.mediaType };
+    localStorage.setItem('quiet_app_v5', JSON.stringify(toSave)); 
+  }
+
+  function syncUI() {
+    document.getElementById('input-y').value = config.y;
+    document.getElementById('input-r').value = config.r;
+    document.getElementById('input-time').value = config.time;
+    document.getElementById('input-reward').value = config.reward;
+    document.getElementById('val-y').textContent = config.y;
+    document.getElementById('val-r').textContent = config.r;
+    document.getElementById('yellow-marker').style.left = config.y + '%';
+    document.getElementById('red-marker').style.left = config.r + '%';
+    document.getElementById('media-upload-area').style.display = config.reward === 'media' ? 'flex' : 'none';
+    if (mediaObjectURL) {
+      document.getElementById('media-preview').textContent = "✅ 登録済み";
+    }
+  }
+
+  /* --- 2. Audio --- */
+  async function initAudio() {
+    if (audioContext) return;
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const source = audioContext.createMediaStreamSource(stream);
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+    } catch (e) {
+      console.error("Audio init error:", e);
+    }
+  }
+
+  /* --- 3. Animation Logic --- */
+  const facePaths = {
+    quiet: `<path d="M 60 100 Q 80 130 100 100" /><path d="M 140 100 Q 160 130 180 100" /><path d="M 100 150 Q 120 170 140 150" />`,
+    normal: `<circle cx="80" cy="100" r="12" fill="white" /><circle cx="160" cy="100" r="12" fill="white" /><ellipse cx="120" cy="160" rx="15" ry="10" />`,
+    loud: `<path d="M 60 80 L 100 120 M 100 80 L 60 120" /><path d="M 140 80 L 180 120 M 180 80 L 140 120" /><path d="M 80 160 L 100 140 L 120 170 L 140 140 L 160 160" />`
+  };
+
+  function update() {
+    if (!isRunning) return;
+    if (!analyser || !dataArray) {
+      requestAnimationFrame(update);
+      return;
+    }
+    analyser.getByteFrequencyData(dataArray);
+    let sum = 0; for(let v of dataArray) sum += v;
+    let vol = (sum / dataArray.length) * 1.5; if (vol > 100) vol = 100;
+
+    const bar = document.getElementById('volume-bar');
+    const circle = document.getElementById('char-circle');
+    const face = document.getElementById('face-svg');
+    const vp = document.getElementById('app-viewport');
+
+    if (bar) bar.style.width = vol + '%';
+    
+    let state = 'quiet';
+    if (vol > config.r) {
+      state = 'loud';
+      vp.style.backgroundColor = '#ffebee';
+      circle.style.backgroundColor = '#F44336';
+      circle.style.transform = `scale(${1 + vol/150})`;
+      if (!isRewardActive && Math.random() < 0.05) removeStar();
+    } else if (vol > config.y) {
+      state = 'normal';
+      vp.style.backgroundColor = '#fff8e1';
+      circle.style.backgroundColor = '#FFC107';
+      circle.style.transform = 'scale(1.1)';
+    } else {
+      state = 'quiet';
+      vp.style.backgroundColor = '#e0f7fa';
+      circle.style.backgroundColor = '#4CAF50';
+      circle.style.transform = 'scale(1.0)';
+      if (!isRewardActive) {
+        const interval = (config.time * 1000) / MAX_STARS;
+        if (Date.now() - lastStarTime > interval) { addStar(); lastStarTime = Date.now(); }
+      }
+    }
+    if (face) face.innerHTML = facePaths[state];
+    requestAnimationFrame(update);
+  }
+
+  function addStar() {
+    if (starsCount >= MAX_STARS) { triggerReward(); return; }
+    starsCount++;
+    const s = document.createElement('div'); s.className = 'star';
+    const container = document.getElementById('stars-container');
+    if (container) container.appendChild(s);
+  }
+
+  function removeStar() {
+    if (starsCount <= 0) return;
+    const container = document.getElementById('stars-container');
+    if (!container) return;
+    const target = container.querySelector('.star:not(.burn):last-of-type');
+    if (!target) return;
+    
+    target.classList.add('burn');
+    const f = document.createElement('div'); f.className = 'burn-fire'; f.textContent = '🔥';
+    f.style.left = target.offsetLeft + 'px'; f.style.top = target.offsetTop + 'px';
+    container.appendChild(f);
+    starsCount--;
+    setTimeout(() => { target.remove(); f.remove(); }, 600);
+  }
+
+  function triggerReward() {
+    isRewardActive = true;
+    const layer = document.getElementById('reward-layer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    
+    if (config.reward === 'media' && mediaObjectURL) {
+      const el = config.mediaType === 'video' ? document.createElement('video') : document.createElement('img');
+      el.src = mediaObjectURL; el.className = 'custom-media-full';
+      if (config.mediaType === 'video') { el.autoplay = true; el.playsInline = true; el.muted = false; el.loop = false; }
+      layer.appendChild(el);
+      setTimeout(resetApp, 7000);
+    } else if (config.reward === 'vehicles') {
+      // 乗り物：左右から走り抜ける
+      const vehicles = ['🚄', '🚅', '🚗', '🚕', '🚓', '🚒', '🚑', '🚌', '🚚', '🚛', '🚜', '🛵', '🚲'];
+      const timer = setInterval(() => {
+        const e = document.createElement('div');
+        const isRight = Math.random() > 0.5;
+        e.className = `reward-icon ${isRight ? 'vehicle-right' : 'vehicle-left'}`;
+        e.textContent = vehicles[Math.floor(Math.random() * vehicles.length)];
+        e.style.top = `${Math.random() * 60 + 10}cqw`;
+        e.style.fontSize = `${6 + Math.random() * 4}cqw`;
+        layer.appendChild(e);
+        setTimeout(() => e.remove(), 3000);
+      }, 150);
+      setTimeout(() => { clearInterval(timer); resetApp(); }, 6000);
+    } else if (config.reward === 'smiles' || config.reward === 'hearts') {
+      // 笑顔・ハート：画面の色々な場所でポップアップ
+      const items = config.reward === 'smiles' ? ['😀', '😊', '👦', '👧', '👨', '👩', '👶', '🤗', '🥳'] : ['❤️', '💖', '💕', '💝', '💗', '💓'];
+      const timer = setInterval(() => {
+        const e = document.createElement('div');
+        e.className = 'reward-icon pop-icon';
+        e.textContent = items[Math.floor(Math.random() * items.length)];
+        e.style.left = `${Math.random() * 80 + 5}cqw`;
+        e.style.top = `${Math.random() * 60 + 5}cqw`;
+        e.style.fontSize = `${6 + Math.random() * 5}cqw`;
+        layer.appendChild(e);
+        setTimeout(() => e.remove(), 2000);
+      }, 150);
+      setTimeout(() => { clearInterval(timer); resetApp(); }, 6000);
+    } else {
+      // 流れ星：上から降ってくる
+      const timer = setInterval(() => {
+        const e = document.createElement('div'); e.className = 'reward-icon';
+        e.textContent = '⭐';
+        e.style.left = Math.random() * 90 + 'cqw';
+        e.style.top = '-15cqw';
+        e.style.animation = `reward-fall 2s linear forwards`;
+        layer.appendChild(e);
+        setTimeout(() => e.remove(), 2000);
+      }, 150);
+      setTimeout(() => { clearInterval(timer); resetApp(); }, 6000);
+    }
+  }
+
+  function resetApp() {
+    const layer = document.getElementById('reward-layer');
+    const starsContainer = document.getElementById('stars-container');
+    if (layer) layer.innerHTML = '';
+    if (starsContainer) starsContainer.innerHTML = '';
+    starsCount = 0; isRewardActive = false; lastStarTime = Date.now();
+  }
+
+  /* --- 4. UI Events --- */
+  document.getElementById('start-btn').onclick = async () => {
+    await initAudio();
+    if (audioContext && audioContext.state === 'suspended') await audioContext.resume();
+    document.getElementById('start-screen').classList.remove('active');
+    document.getElementById('main-screen').classList.add('active');
+    isRunning = true;
+    lastStarTime = Date.now();
+    update();
+  };
+
+  const openSettings = () => {
+    isRunning = false;
+    document.getElementById('start-screen').classList.remove('active');
+    document.getElementById('main-screen').classList.remove('active');
+    document.getElementById('settings-screen').classList.add('active');
+  };
+
+  document.getElementById('settings-btn-start').onclick = openSettings;
+
+  document.getElementById('close-settings-btn').onclick = () => {
+    save();
+    document.getElementById('settings-screen').classList.remove('active');
+    document.getElementById('start-screen').classList.add('active');
+  };
+
+  let leftPressed = false, rightPressed = false;
+  const checkSettingsTrigger = () => { if(leftPressed && rightPressed) { leftPressed = rightPressed = false; openSettings(); } };
+  
+  document.getElementById('settings-left').addEventListener('touchstart', (e) => { e.preventDefault(); leftPressed = true; checkSettingsTrigger(); });
+  document.getElementById('settings-right').addEventListener('touchstart', (e) => { e.preventDefault(); rightPressed = true; checkSettingsTrigger(); });
+  document.addEventListener('touchend', () => { leftPressed = rightPressed = false; });
+
+  document.getElementById('settings-left').onmousedown = () => { leftPressed = true; checkSettingsTrigger(); };
+  document.getElementById('settings-right').onmousedown = () => { rightPressed = true; checkSettingsTrigger(); };
+  window.onmouseup = () => { leftPressed = rightPressed = false; };
+
+  // スペースキーで設定画面を開く
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      openSettings();
+    }
+  });
+
+  document.getElementById('input-y').oninput = e => { config.y = parseInt(e.target.value); syncUI(); };
+  document.getElementById('input-r').oninput = e => { config.r = parseInt(e.target.value); syncUI(); };
+  document.getElementById('input-time').onchange = e => config.time = parseInt(e.target.value);
+  document.getElementById('input-reward').onchange = e => { config.reward = e.target.value; syncUI(); };
+
+  // メディアアップロード処理 (IndexedDBにBlobとして保存)
+  document.getElementById('media-input').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const preview = document.getElementById('media-preview');
+    preview.textContent = "処理中...";
+
+    try {
+      if (file.type.startsWith('video/')) {
+        if (file.size > 50 * 1024 * 1024) { 
+          alert('動画が大きすぎます。50MB以下の動画を選んでください。'); 
+          preview.textContent = "エラー: サイズ超過";
+          return; 
+        }
+        await saveMediaToDB(file, 'video');
+        config.mediaType = 'video';
+        if (mediaObjectURL) URL.revokeObjectURL(mediaObjectURL);
+        mediaObjectURL = URL.createObjectURL(file);
+        preview.textContent = "✅ 動画登録完了";
+        save();
+      } else if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_SIZE = 800;
+            let w = img.width, h = img.height;
+            if (w > h) { if (w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; } } 
+            else { if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; } }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            
+            canvas.toBlob(async (blob) => {
+              try {
+                await saveMediaToDB(blob, 'image');
+                config.mediaType = 'image';
+                if (mediaObjectURL) URL.revokeObjectURL(mediaObjectURL);
+                mediaObjectURL = URL.createObjectURL(blob);
+                preview.textContent = "✅ 画像登録完了";
+                save();
+              } catch(err) {
+                console.error(err);
+                preview.textContent = "エラー: 保存に失敗";
+              }
+            }, 'image/jpeg', 0.8);
+          }
+          img.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+      }
+    } catch (err) {
+      console.error(err);
+      preview.textContent = "エラーが発生しました";
+    }
+  };
+
+  window.onload = load;
+</script>
+</body>
+</html>
