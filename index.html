@@ -188,7 +188,9 @@
       justify-content: center;
       align-items: center;
       box-shadow: 0 2cqw 5cqw rgba(0,0,0,0.2);
-      transition: all 0.2s ease-out;
+      /* 拡大縮小・揺れはJS側でなめらかに補間するので、色だけトランジション */
+      transition: background-color 0.2s ease-out;
+      will-change: transform;
     }
     #face-svg {
       width: 60%;
@@ -217,9 +219,17 @@
     }
     #volume-bar {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: #4CAF50;
-      transition: width 0.1s linear;
+      /* width%でなくscaleXで伸縮。サブピクセルの丸め誤差が出ないので
+         小さい音量でもカカカッとした描画にならない */
+      transform: scaleX(0);
+      transform-origin: left center;
+      will-change: transform;
+      backface-visibility: hidden;
+      /* 平滑化はJS側で毎フレーム行うのでCSS transitionは使わない
+         （二重にかけるとカクツきの原因になる） */
+      transition: none;
     }
     .marker {
       position: absolute;
@@ -338,10 +348,10 @@
     <div id="main-screen" class="screen">
       <!-- 左右分割の隠し設定ボタン -->
       <div id="settings-left" class="secret-settings-btn">
-        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c(0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
       </div>
       <div id="settings-right" class="secret-settings-btn">
-        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c(0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z"/></svg>
       </div>
 
       <div id="stars-container"></div>
@@ -461,6 +471,11 @@
   let analyser = null;
   let dataArray = null;
   let lastStarTime = Date.now();
+  let faceScale = 1.0;   // 顔の表示倍率（音が大きいほど小さくなる）
+  let barVol = 0;        // メーター表示用の平滑化済み音量（0〜100）
+  let rawBuf = [];       // 生の音量値の移動平均用バッファ
+  let idleTime = 0;      // 静かな状態が続いている時間（秒）＝揺れ・弾みの位相
+  let lastFrameTime = 0; // 前フレームの時刻（ミリ秒）
 
   async function load() {
     // 1. 設定の復元
@@ -526,6 +541,22 @@
   }
 
   /* --- 3. Animation Logic --- */
+  // 音量メーターの平滑化パラメータ（秒＝時定数）
+  const NOISE_FLOOR = 2.0;   // 暗騒音レベル（これ分を引いてから使う）
+  const ATTACK_TAU  = 0.06;  // 音が大きくなるときの追従（速め）
+  const RELEASE_TAU = 0.28;  // 音が小さくなるときの追従（ゆっくり戻る）
+  const SCALE_TAU   = 0.09;  // 顔の拡大縮小の追従
+  const RAW_WINDOW  = 5;     // 生値の移動平均フレーム数（マイクのジッター除去）
+
+  // 顔の表現パラメータ
+  const MIN_FACE_SCALE = 0.15; // 最大音量時の顔の倍率
+  const HOP_SPEED  = 1.15;  // 弾むテンポ（1秒あたりの跳ね回数）
+  const HOP_HEIGHT = 7;     // 跳ねる高さ（自身のサイズに対する%）
+  const SWAY_X     = 4;     // 左右の揺れ幅（%）
+  const TILT_DEG   = 5;     // 傾きの最大角度（度）
+  const SQUASH     = 0.06;  // 着地でつぶれる量（0〜1）
+  const CALM_CURVE = 2.0;   // 揺れ量の減衰カーブ（大きいほど緑ゾーンで楽しさが持続）
+
   const facePaths = {
     quiet: `<path d="M 60 100 Q 80 130 100 100" /><path d="M 140 100 Q 160 130 180 100" /><path d="M 100 150 Q 120 170 140 150" />`,
     normal: `<circle cx="80" cy="100" r="12" fill="white" /><circle cx="160" cy="100" r="12" fill="white" /><ellipse cx="120" cy="160" rx="15" ry="10" />`,
@@ -538,40 +569,96 @@
       requestAnimationFrame(update);
       return;
     }
+    // --- 経過時間（フレームレートに依存しない平滑化のため） ---
+    const now = performance.now();
+    let dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 1 / 60;
+    lastFrameTime = now;
+    if (dt > 0.1) dt = 0.1; // バックグラウンド復帰時の飛びを抑制
+
     analyser.getByteFrequencyData(dataArray);
     let sum = 0; for(let v of dataArray) sum += v;
-    let vol = (sum / dataArray.length) * 1.5; if (vol > 100) vol = 100;
+    let raw = (sum / dataArray.length) * 1.5;
+    if (raw > 100) raw = 100;
+    // ソフトノイズゲート：暗騒音分を引いて再正規化。
+    // しきい値付近で値が飛ばない（連続的）のでバーがチラつかない
+    raw = Math.max(0, raw - NOISE_FLOOR) * (100 / (100 - NOISE_FLOOR));
+
+    // 1段目：生値の移動平均でマイク固有の細かいジッターを除去
+    rawBuf.push(raw);
+    if (rawBuf.length > RAW_WINDOW) rawBuf.shift();
+    let rsum = 0; for (const v of rawBuf) rsum += v;
+    const rawAvg = rsum / rawBuf.length;
+
+    // 2段目：立ち上がりは速く・下がりはゆっくり、指数平滑でなめらかに追従
+    const tau = rawAvg > barVol ? ATTACK_TAU : RELEASE_TAU;
+    barVol += (rawAvg - barVol) * (1 - Math.exp(-dt / tau));
+    if (barVol < 0.02) barVol = 0;
+    const vol = barVol;
 
     const bar = document.getElementById('volume-bar');
     const circle = document.getElementById('char-circle');
     const face = document.getElementById('face-svg');
     const vp = document.getElementById('app-viewport');
 
-    if (bar) bar.style.width = vol + '%';
-    
+    // width(%) ではなく scaleX で伸縮 → サブピクセルの丸め誤差が出ず、
+    // 小さい音量でもギザギザにならずスムーズに描画される
+    if (bar) bar.style.transform = `scaleX(${(vol / 100).toFixed(4)})`;
+
+    // 音が大きいほど顔を「うんと小さく」する（静か＝大きい / うるさい＝小さい）
+    // vol 0 → scale 1.0 ／ vol 100 → scale MIN_FACE_SCALE
+    const targetScale = 1 - (vol / 100) * (1 - MIN_FACE_SCALE);
+    faceScale += (targetScale - faceScale) * (1 - Math.exp(-dt / SCALE_TAU));
+
+    // 静かさ（0〜1）。緑ゾーンの中では楽しい動きをしっかり保ち、
+    // 黄色しきい値に近づく直前ですっと 0 に收束して動きが消える
+    const ratio = Math.min(vol / Math.max(config.y, 1), 1);
+    const calm = 1 - Math.pow(ratio, CALM_CURVE);
+    idleTime += dt;
+
     let state = 'quiet';
     if (vol > config.r) {
       state = 'loud';
       vp.style.backgroundColor = '#ffebee';
       circle.style.backgroundColor = '#F44336';
-      circle.style.transform = `scale(${1 + vol/150})`;
       if (!isRewardActive && Math.random() < 0.05) removeStar();
     } else if (vol > config.y) {
       state = 'normal';
       vp.style.backgroundColor = '#fff8e1';
       circle.style.backgroundColor = '#FFC107';
-      circle.style.transform = 'scale(1.1)';
     } else {
       state = 'quiet';
       vp.style.backgroundColor = '#e0f7fa';
       circle.style.backgroundColor = '#4CAF50';
-      circle.style.transform = 'scale(1.0)';
       if (!isRewardActive) {
         const interval = (config.time * 1000) / MAX_STARS;
         if (Date.now() - lastStarTime > interval) { addStar(); lastStarTime = Date.now(); }
       }
     }
-    if (face) face.innerHTML = facePaths[state];
+
+    if (circle) {
+      if (calm > 0.001) {
+        // 静か（緑）なときは、ぴょんぴょん弾んで左右に揺れる楽しい動き
+        const hop = Math.abs(Math.sin(idleTime * Math.PI * HOP_SPEED)); // 0〜1
+        const ty = -HOP_HEIGHT * hop * calm;                            // 上に跳ねる
+        const tx = SWAY_X * Math.sin(idleTime * 1.3) * calm;            // 左右にゆらゆら
+        const rot = TILT_DEG * Math.sin(idleTime * 1.7) * calm;         // ゆるく傾く
+        // 着地でつぶれ、頂点で伸びる（スクワッシュ＆ストレッチ）
+        const st = SQUASH * calm * Math.cos(idleTime * Math.PI * HOP_SPEED * 2);
+        const sx = faceScale * (1 - st);
+        const sy = faceScale * (1 + st);
+        circle.style.transform =
+          `translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      } else {
+        // 黄色・赤のときは中央でただ小さくなるだけ（動きなし＝つまらない表現）
+        circle.style.transform =
+          `translate(0%, 0%) rotate(0deg) scale(${faceScale.toFixed(3)})`;
+      }
+    }
+
+    if (face && face.dataset.state !== state) {
+      face.innerHTML = facePaths[state];
+      face.dataset.state = state;
+    }
     requestAnimationFrame(update);
   }
 
@@ -659,6 +746,7 @@
     if (layer) layer.innerHTML = '';
     if (starsContainer) starsContainer.innerHTML = '';
     starsCount = 0; isRewardActive = false; lastStarTime = Date.now();
+    faceScale = 1.0; barVol = 0; idleTime = 0; lastFrameTime = 0; rawBuf = [];
   }
 
   /* --- 4. UI Events --- */
@@ -669,6 +757,11 @@
     document.getElementById('main-screen').classList.add('active');
     isRunning = true;
     lastStarTime = Date.now();
+    faceScale = 1.0; barVol = 0; idleTime = 0; lastFrameTime = 0; rawBuf = [];
+    const bar0 = document.getElementById('volume-bar');
+    if (bar0) bar0.style.transform = 'scaleX(0)';
+    const face0 = document.getElementById('face-svg');
+    if (face0) delete face0.dataset.state;
     update();
   };
 
